@@ -1,19 +1,20 @@
 # Releasing
 
-spkl ships as three NuGet packages with the same version:
+spkl ships as three NuGet packages and one zip with the same version:
 
 | Package | Used by |
 |---|---|
 | `Spkl.OnPrem` | `Tooling` project: `spkl.exe` |
 | `Spkl.OnPrem.Attributes` | `Plugins`, `Actions`, `Workflows`: `CrmPluginRegistrationAttribute.cs` |
 | `Spkl.OnPrem.Templates` | `dotnet new spkl-solution` |
+| `spkl-webresources-<version>.zip` | [Web resources kit](webresources-kit.md) for web resource folders outside a solution (not a NuGet package) |
 
 Both platforms publish the same packages from the same tag:
 
 | Platform | Pipeline | Feed | Runner |
 |---|---|---|---|
-| GitHub | `.github/workflows/build.yml` | GitHub Packages of the repository owner, plus the `.nupkg` files on the GitHub release | `windows-latest`, or the runner in the repository variable `SPKL_RUNS_ON` |
-| GitLab | `.gitlab-ci.yml` | NuGet package registry of the GitLab project | Windows shell runner with the tag in `SPKL_RUNNER_TAG` |
+| GitHub | `.github/workflows/build.yml` | GitHub Packages of the repository owner, plus the `.nupkg` files and the kit zip on the GitHub release | `windows-latest`, or the runner in the repository variable `SPKL_RUNS_ON` |
+| GitLab | `.gitlab-ci.yml` | NuGet package registry of the GitLab project; the kit zip goes to the generic package registry and is linked on the GitLab release | Windows shell runner with the tag in `SPKL_RUNNER_TAG` |
 
 Both pipelines build and test on every push and publish only on a tag `v<Version>`. Neither needs a stored secret: GitHub pushes with `GITHUB_TOKEN`, GitLab with `CI_JOB_TOKEN`.
 
@@ -73,6 +74,8 @@ On a Windows build machine:
 
 If the tag is not `windows`, set the CI/CD variable `SPKL_RUNNER_TAG` (Settings → CI/CD → Variables) to it.
 
+The publish job also creates the GitLab release of the tag (or adds to it if you created it by hand) with a link to `spkl-webresources-<version>.zip` in the project's generic package registry. Both go through the Packages and Releases APIs with the job token. If your GitLab version refuses the job token for releases, the job fails after the NuGet push; the zip is then still in the package registry and can be linked on the release by hand.
+
 Optional: `SPKL_FEED_URL` pushes to another GitLab NuGet registry instead of the project's own, e.g. a group-level project. The default is `<gitlab>/api/v4/projects/<project id>/packages/nuget/index.json`, and the job pushes with its own job token, so no secret is needed.
 
 ### 4. Publish the first version
@@ -86,10 +89,11 @@ git push origin main v1.0.0
 
 This starts both tag pipelines. Each one:
 
-1. builds the test projects, runs the unit tests and runs `build/Pack.ps1`, which packs the three packages (GitHub also builds a solution from the template against them),
+1. builds the test projects, runs the unit tests and runs `build/Pack.ps1`, which packs the three packages and zips the web resources kit (GitHub also builds a solution from the template against the packages and checks the kit),
 2. checks that the tag equals `v<Version>`, then pushes the packages to its feed. A version that already exists is skipped.
+3. attaches the kit zip to the release of the tag: GitHub uploads it as a release asset, GitLab uploads it to the generic package registry and links it on the release.
 
-Check both feeds: `Spkl.OnPrem`, `Spkl.OnPrem.Attributes` and `Spkl.OnPrem.Templates` should be listed with `1.0.0` on GitHub (**Packages**) and in GitLab (**Deploy → Package registry** in recent GitLab versions).
+Check both feeds: `Spkl.OnPrem`, `Spkl.OnPrem.Attributes` and `Spkl.OnPrem.Templates` should be listed with `1.0.0` on GitHub (**Packages**) and in GitLab (**Deploy → Package registry** in recent GitLab versions). Both releases should list `spkl-webresources-1.0.0.zip`.
 
 ### 5. Set up developer machines and solution pipelines
 
@@ -148,4 +152,4 @@ dotnet new update
 .\build\Pack.ps1 -OutputDirectory .\artifacts
 ```
 
-This writes the three `.nupkg` files to `artifacts\`, e.g. to test a change locally with `dotnet nuget add source .\artifacts --name local`.
+This writes the three `.nupkg` files and `spkl-webresources-<version>.zip` to `artifacts\`, e.g. to test a change locally with `dotnet nuget add source .\artifacts --name local`.

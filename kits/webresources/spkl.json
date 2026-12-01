@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/lbaumdeveloper/spkl/main/docs/spkl.schema.json",
+  "webresources": [
+    {
+      "profile": "default",
+      "solution": "<SolutionUniqueName>",
+      "root": "WebResources\\",
+      "autodetect": "yes"
+    }
+  ]
+}

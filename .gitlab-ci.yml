@@ -1,5 +1,7 @@
 # Private GitLab server only: builds and tests on every pipeline, and on a tag v<Version>
-# pushes Spkl.OnPrem, Spkl.OnPrem.Attributes and Spkl.OnPrem.Templates to the project's NuGet package registry.
+# pushes Spkl.OnPrem, Spkl.OnPrem.Attributes and Spkl.OnPrem.Templates to the project's NuGet package registry,
+# uploads the web resources kit spkl-webresources-<Version>.zip to the generic package registry
+# and links it on the GitLab release of the tag.
 # Needs a Windows runner (shell executor, PowerShell) with the .NET 8 SDK and .NET Framework 4.8 targeting pack.
 # Set SPKL_RUNNER_TAG to that runner's tag. SPKL_FEED_URL overrides the target feed; the default is this project's registry.
 
@@ -27,6 +29,7 @@ build:
   artifacts:
     paths:
       - artifacts/*.nupkg
+      - artifacts/*.zip
     expire_in: 1 week
 
 publish:
@@ -46,3 +49,24 @@ publish:
         dotnet nuget push $package.FullName --source gitlab --skip-duplicate
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       }
+    - |
+      $zip = Get-ChildItem $env:PACKAGES_DIR -Filter 'spkl-webresources-*.zip' | Select-Object -First 1
+      if (-not $zip) { throw "spkl-webresources zip not found in $env:PACKAGES_DIR" }
+      $headers = @{ 'JOB-TOKEN' = $env:CI_JOB_TOKEN }
+      $project = "$env:CI_API_V4_URL/projects/$env:CI_PROJECT_ID"
+      $zipUrl = "$project/packages/generic/spkl-webresources/$($env:CI_COMMIT_TAG.TrimStart('v'))/$($zip.Name)"
+      Invoke-RestMethod -Method Put -Uri $zipUrl -Headers $headers -InFile $zip.FullName -ContentType 'application/zip' | Out-Null
+      $link = @{ name = $zip.Name; url = $zipUrl; link_type = 'package' }
+      $release = $null
+      try {
+        $release = Invoke-RestMethod -Uri "$project/releases/$env:CI_COMMIT_TAG" -Headers $headers
+      } catch {
+        if ([int]$_.Exception.Response.StatusCode -ne 404) { throw }
+      }
+      if (-not $release) {
+        $body = @{ tag_name = $env:CI_COMMIT_TAG; name = $env:CI_COMMIT_TAG; assets = @{ links = @($link) } } | ConvertTo-Json -Depth 5
+        Invoke-RestMethod -Method Post -Uri "$project/releases" -Headers $headers -Body $body -ContentType 'application/json' | Out-Null
+      } elseif (-not ($release.assets.links | Where-Object name -eq $zip.Name)) {
+        Invoke-RestMethod -Method Post -Uri "$project/releases/$env:CI_COMMIT_TAG/assets/links" -Headers $headers -Body ($link | ConvertTo-Json) -ContentType 'application/json' | Out-Null
+      }
+      Write-Host "Web resources kit: $zipUrl"

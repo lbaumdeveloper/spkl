@@ -24,6 +24,8 @@ Switches:
 | `/i` | With `/l`: ignore the logged-in Windows user and ask for credentials. |
 | `/?` | Show the help. |
 
+For web resources outside a solution, the [web resources kit](webresources-kit.md) has its own `spkl.ps1` next to `spkl.json`: the same parameters except `-Path`, limited to the web resource tasks and `whoami`.
+
 With `Tooling\spkl.ps1` you only pass `-Task`, `-Profile` and optionally `-Connection`, `-Path`, `-DryRun`, `-Prefix` (`/s:`) or `-Overwrite` (`/o`); it fills in the rest.
 
 ### Dry run

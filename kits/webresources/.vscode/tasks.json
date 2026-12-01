@@ -1,0 +1,53 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "shell": {
+      "executable": "powershell.exe"
+    }
+  },
+  "inputs": [
+    {
+      "id": "prefix",
+      "type": "promptString",
+      "description": "Publisher prefix without underscore, e.g. new"
+    }
+  ],
+  "tasks": [
+    {
+      "label": "spkl: deploy webresources",
+      "type": "shell",
+      "command": "./spkl.ps1 -Task webresources",
+      "problemMatcher": []
+    },
+    {
+      "label": "spkl: dry run webresources",
+      "type": "shell",
+      "command": "./spkl.ps1 -Task webresources -DryRun",
+      "problemMatcher": []
+    },
+    {
+      "label": "spkl: download webresources",
+      "type": "shell",
+      "command": "./spkl.ps1 -Task download-webresources",
+      "problemMatcher": []
+    },
+    {
+      "label": "spkl: download webresources (overwrite local files)",
+      "type": "shell",
+      "command": "./spkl.ps1 -Task download-webresources -Overwrite",
+      "problemMatcher": []
+    },
+    {
+      "label": "spkl: map local files to webresources",
+      "type": "shell",
+      "command": "./spkl.ps1 -Task get-webresources -Prefix ${input:prefix}",
+      "problemMatcher": []
+    },
+    {
+      "label": "spkl: who am I",
+      "type": "shell",
+      "command": "./spkl.ps1 -Task whoami",
+      "problemMatcher": []
+    }
+  ]
+}

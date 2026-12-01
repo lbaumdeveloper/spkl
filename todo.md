@@ -34,5 +34,6 @@
 - [x] Package icon
 - [x] `build/Pack.ps1` packs all three packages; `.gitlab-ci.yml` publishes them on the private GitLab
 - [x] `.github/workflows/build.yml` publishes them to GitHub Packages and the GitHub release on the same tag
+- [x] Web resources kit zip (`kits/webresources`) on the GitHub and GitLab releases, for web resource folders outside a solution
 - [ ] Add the GitLab push URL to `origin`, register a GitLab Windows runner and publish the first version to both feeds
 - [ ] Check the visibility of the packages on GitHub after the first release
