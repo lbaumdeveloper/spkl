@@ -87,7 +87,7 @@ namespace TestPlugin.Plugins
         /// could execute the plug-in at the same time. All per invocation state information
         /// is stored in the context. This means that you should not use global variables in plug-ins.
         /// </remarks>
-        protected override void ExecuteCrmPlugin(LocalPluginContext localContext)
+        protected override void Execute(LocalPluginContext localContext)
         {
             if (localContext == null)
             {
