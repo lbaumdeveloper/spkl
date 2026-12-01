@@ -1,6 +1,6 @@
 # Builds and tests on every push to main and every pull request.
 # On a tag v<Version> it also pushes Spkl.OnPrem, Spkl.OnPrem.Attributes and Spkl.OnPrem.Templates
-# to GitHub Packages and attaches them to a GitHub release.
+# to GitHub Packages and attaches them and the web resources kit spkl-webresources-<Version>.zip to a GitHub release.
 # The repository variable SPKL_RUNS_ON selects another Windows runner, e.g. ["self-hosted","windows"]; the default is windows-latest.
 
 name: build
@@ -39,9 +39,33 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: packages
-          path: ${{ runner.temp }}/packages/*.nupkg
+          path: |
+            ${{ runner.temp }}/packages/*.nupkg
+            ${{ runner.temp }}/packages/*.zip
           if-no-files-found: error
           retention-days: 7
+      - name: Check the web resources kit
+        working-directory: ${{ runner.temp }}
+        run: |
+          $zip = Get-ChildItem "$env:RUNNER_TEMP\packages\spkl-webresources-*.zip" | Select-Object -First 1
+          if (-not $zip) { throw 'spkl-webresources zip was not created' }
+          Expand-Archive $zip.FullName -DestinationPath Kit
+          cd Kit
+          foreach ($file in 'spkl.ps1', 'spkl.json', '.vscode\tasks.json', 'SPKL-README.md', 'MIT-License.txt', '.spkl\spkl.exe', '.spkl\spkl.exe.config', '.spkl\Microsoft.Xrm.Tooling.Connector.dll') {
+            if (-not (Test-Path $file)) { throw "$file is missing in the kit" }
+          }
+          if (Get-ChildItem .spkl -Recurse -Include 'CrmSvcUtil.exe', 'SolutionPackager.exe', 'spkl.CrmSvcUtilExtensions.dll') { throw 'The kit must not contain plugin, early-bound or solution tools' }
+          $config = Get-Content spkl.json -Raw | ConvertFrom-Json
+          if ((@($config.PSObject.Properties.Name | Where-Object { $_ -ne '$schema' }) -join ',') -ne 'webresources') { throw 'The kit spkl.json must only contain webresources' }
+          & .\.spkl\spkl.exe /?
+          if ($LASTEXITCODE -ne 0) { throw "spkl.exe /? failed with exit code $LASTEXITCODE" }
+          $placeholderError = $null
+          try { & .\spkl.ps1 -Task webresources -Connection 'AuthType=AD;Url=http://localhost' } catch { $placeholderError = $_.Exception.Message }
+          if ($placeholderError -notlike "*Set 'solution'*") { throw "spkl.ps1 did not stop on the solution placeholder: $placeholderError" }
+          (Get-Content spkl.json -Raw).Replace('<SolutionUniqueName>', 'ContosoCore').Replace('WebResources\\', '.') | Set-Content spkl.json
+          $rootError = $null
+          try { & .\spkl.ps1 -Task webresources -Connection 'AuthType=AD;Url=http://localhost' } catch { $rootError = $_.Exception.Message }
+          if ($rootError -notlike '*contains the .spkl folder*') { throw "spkl.ps1 did not stop on a root that contains .spkl: $rootError" }
       - name: Build a solution created from the template
         working-directory: ${{ runner.temp }}
         run: |
@@ -122,7 +146,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $packages = (Get-ChildItem "$env:RUNNER_TEMP\packages" -Filter *.nupkg).FullName
+          $packages = (Get-ChildItem "$env:RUNNER_TEMP\packages" -File | Where-Object Extension -in '.nupkg', '.zip').FullName
           gh release view $env:GITHUB_REF_NAME *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $env:GITHUB_REF_NAME @packages --clobber

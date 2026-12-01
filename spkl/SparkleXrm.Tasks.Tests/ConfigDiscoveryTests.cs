@@ -92,6 +92,32 @@ namespace SparkleXrm.Tasks.Tests
             Assert.AreEqual(2, files.Count);
         }
 
+        [TestMethod]
+        [TestCategory("Unit Tests")]
+        public void WebresourcesOnlyConfigLoadsWithoutOtherSections()
+        {
+            CreateFile(@"WebresourcesKit\spkl.json", "{ \"webresources\": [ { \"profile\": \"default\", \"solution\": \"Test\", \"root\": \"WebResources\\\\\", \"autodetect\": \"yes\" } ] }");
+
+            var config = ServiceLocator.ConfigFileFactory.FindConfig(Path.Combine(_root, "WebresourcesKit")).Single();
+
+            Assert.AreEqual(1, config.GetWebresourceConfig(null).Length);
+            Assert.AreEqual(0, config.GetPluginsConfig(null).Length);
+            Assert.AreEqual(0, config.GetSolutionConfig(null).Length);
+        }
+
+        [TestMethod]
+        [TestCategory("Unit Tests")]
+        public void SavingWebresourcesOnlyConfigAddsNoOtherSections()
+        {
+            CreateFile(@"WebresourcesKit\spkl.json", "{ \"webresources\": [ { \"solution\": \"Test\", \"root\": \"WebResources\\\\\" } ] }");
+            var config = ServiceLocator.ConfigFileFactory.FindConfig(Path.Combine(_root, "WebresourcesKit")).Single();
+
+            config.Save();
+
+            var saved = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(_root, @"WebresourcesKit\spkl.json")));
+            CollectionAssert.AreEqual(new[] { "webresources" }, saved.Properties().Select(p => p.Name).ToArray());
+        }
+
         private void CreateFile(string relativePath, string content)
         {
             var path = Path.Combine(_root, relativePath);
