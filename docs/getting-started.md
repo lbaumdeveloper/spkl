@@ -42,12 +42,25 @@ Contoso/
 ├── Plugins/                     ← Contoso.Plugins
 ├── Actions/                     ← Contoso.Actions (Custom APIs)
 ├── Workflows/                   ← Contoso.Workflows (custom workflow activities)
-├── Helper/                      ← shared code and early-bound types
+├── Helper/                      ← PluginBase, shared code and early-bound types
 └── Webresources/                ← web resource files, path = name
 ```
 
 - **Signing**: Dynamics 365 only registers strong-named assemblies. `New-SigningKey.ps1` creates `Tooling\key.snk` (same format as `sn.exe -k`); `Directory.Build.props` signs every project with it once it exists. Commit the key so every developer builds the same assembly identity.
 - **Helper**: `Plugins`, `Actions` and `Workflows` compile the `.cs` files of `Helper` into their own assembly, because a sandboxed plugin cannot load a second DLL. `Helper` itself is a normal class library, e.g. for unit tests.
+- **PluginBase**: `Helper/PluginBase.cs` implements `IPlugin`. Derive from it and override `Execute(LocalPluginContext)`; `LocalPluginContext` gives you the execution context, organization service, tracing service and a `Trace` method that adds the correlation id.
+
+  ```csharp
+  [CrmPluginRegistration("Update", "account", StageEnum.PreOperation, ExecutionModeEnum.Synchronous, "name", "Contoso.Plugins.AccountUpdate", 1, IsolationModeEnum.Sandbox)]
+  public class AccountUpdate : PluginBase
+  {
+      protected override void Execute(LocalPluginContext localContext)
+      {
+          var target = (Entity)localContext.PluginExecutionContext.InputParameters["Target"];
+          localContext.Trace($"Updating {target.Id}");
+      }
+  }
+  ```
 - **Webresources** and **Tooling** compile nothing ([NoTargets](https://github.com/microsoft/MSBuildSdks/tree/main/src/NoTargets) projects). They exist so the files show up in Visual Studio.
 
 ## 2. Configure `Tooling/spkl.json`

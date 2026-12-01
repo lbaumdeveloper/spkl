@@ -5,7 +5,7 @@ Dynamics 365 solution deployed with [spkl](https://github.com/lbaumdeveloper/spk
 | Project | Purpose |
 |---|---|
 | `Plugins`, `Actions`, `Workflows` | Plugin and workflow assemblies. Register steps with `[CrmPluginRegistration]`. |
-| `Helper` | Shared code and early-bound types, compiled into each of the three assemblies above. |
+| `Helper` | `PluginBase` (derive plugins from it and override `Execute(LocalPluginContext)`), shared code and early-bound types, compiled into each of the three assemblies above. |
 | `Webresources` | Web resources. The path below this folder is the name, e.g. `new_/js/account.js`. |
 | `Tooling` | `spkl.json` for the whole solution and `spkl.ps1`, which runs spkl. |
 

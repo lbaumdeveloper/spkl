@@ -136,7 +136,16 @@ namespace TestPlugin.Plugins
         /// is stored in the context. This means that you should not use global variables in plug-ins.
         /// </remarks>
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Globalization", "CA1303:Do not pass literals as localized parameters", MessageId = "CrmVSSolution411.NewProj.PluginBase+LocalPluginContext.Trace(System.String)", Justification = "Execute")]
-        public void Execute(IServiceProvider serviceProvider)
+        void IPlugin.Execute(IServiceProvider serviceProvider)
+        {
+            ExecuteInternal(serviceProvider);
+        }
+
+        /// <summary>
+        /// Builds the <see cref="LocalPluginContext"/>, traces entry and exit, and invokes <see cref="Execute(LocalPluginContext)"/>.
+        /// </summary>
+        /// <param name="serviceProvider">The service provider.</param>
+        private void ExecuteInternal(IServiceProvider serviceProvider)
         {
             if (serviceProvider == null)
             {
@@ -151,7 +160,7 @@ namespace TestPlugin.Plugins
             try
             {
                 // Invoke the custom implementation 
-                ExecuteCrmPlugin(localcontext);
+                Execute(localcontext);
                 // now exit - if the derived plug-in has incorrectly registered overlapping event registrations,
                 // guard against multiple executions.
                 return;
@@ -173,7 +182,7 @@ namespace TestPlugin.Plugins
         /// Placeholder for a custom plug-in implementation. 
         /// </summary>
         /// <param name="localcontext">Context for the current plug-in.</param>
-        protected virtual void ExecuteCrmPlugin(LocalPluginContext localcontext)
+        protected virtual void Execute(LocalPluginContext localcontext)
         {
             // Do nothing. 
         }
