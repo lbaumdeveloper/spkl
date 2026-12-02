@@ -99,7 +99,7 @@ namespace SparkleXrm.Tasks
                 {
                     // Create attribute
                     CrmPluginRegistrationAttribute attribute = new CrmPluginRegistrationAttribute(
-                        activity.Name,
+                        DeprecatedName.Strip(activity.Name),
                         activity.FriendlyName,
                         activity.Description,
                         activity.WorkflowActivityGroupName,
@@ -163,7 +163,7 @@ namespace SparkleXrm.Tasks
                             (StageEnum)Enum.ToObject(typeof(StageEnum), step.Stage.Value),
                             step.Mode.Value == 0 ? ExecutionModeEnum.Synchronous : ExecutionModeEnum.Asynchronous,
                             step.FilteringAttributes,
-                            step.Name,
+                            DeprecatedName.Strip(step.Name),
                             step.Rank.HasValue ? step.Rank.Value : 1,
                             step.plugintypeid_sdkmessageprocessingstep.pluginassembly_plugintype.IsolationMode == pluginassembly_isolationmode.Sandbox
                                 ? IsolationModeEnum.Sandbox : IsolationModeEnum.None

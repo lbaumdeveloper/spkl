@@ -70,6 +70,32 @@ public sealed class CalculateDiscountActivity : CodeActivity { ... }
 
 Only one attribute per activity. Deploy with the `workflow` task.
 
+## Deprecating a plugin or workflow activity
+
+Mark the class with `[Obsolete]` to flag it as deprecated in CRM while keeping it registered:
+
+```csharp
+[Obsolete("Use AccountPreCreateV2")]
+[CrmPluginRegistration(MessageNameEnum.Create, "account", StageEnum.PreOperation, ExecutionModeEnum.Synchronous,
+    "", "AccountPreCreate", 1, IsolationModeEnum.Sandbox)]
+public class AccountPreCreate : PluginBase { ... }
+```
+
+On the next `plugins` or `workflow` deploy the assembly is updated as usual, and the names get the prefix `[Deprecated] `:
+
+| Component | Registered name |
+|---|---|
+| Plugin type | `[Deprecated] Contoso.Plugins.AccountPreCreate` (name and friendly name) |
+| Plugin step | `[Deprecated] AccountPreCreate` |
+| Workflow activity | `[Deprecated] CalculateDiscount` (shown in the workflow designer) |
+
+- Steps keep running. `[Obsolete]` only renames; to stop a step, remove its attribute.
+- The prefix is never added twice. Removing `[Obsolete]` restores the original names on the next deploy.
+- Existing steps are matched with and without the prefix, so they are updated in place and keep their id.
+- The `TypeName` stays the full class name, and Custom API registrations are not renamed.
+- `[Obsolete]` must be on the class itself; it is not inherited from a base class.
+- `instrument` writes the names without the prefix.
+
 ## Things that are easy to miss
 
 - **Plugins must be public classes.** spkl looks at the assembly's exported types that implement `IPlugin`, directly or through a base class.
