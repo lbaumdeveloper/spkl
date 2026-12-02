@@ -72,6 +72,8 @@ namespace SparkleXrm.Tasks
                     }
 
                     var workflowActivitiy = pluginAttributes.First().CreateFromData();
+                    var deprecated = DeprecatedName.IsObsolete(pluginType);
+                    var activityName = DeprecatedName.Apply(workflowActivitiy.Name, deprecated);
 
                     // Check if the type is registered
                     sdkPluginType = sdkPluginTypes.Where(t => t.TypeName == pluginType.FullName).FirstOrDefault();
@@ -82,7 +84,7 @@ namespace SparkleXrm.Tasks
                     }
 
                     // Update values
-                    sdkPluginType.Name = workflowActivitiy.Name;
+                    sdkPluginType.Name = activityName;
                     sdkPluginType.PluginAssemblyId = plugin.ToEntityReference();
                     sdkPluginType.TypeName = pluginType.FullName;
 
@@ -92,13 +94,13 @@ namespace SparkleXrm.Tasks
 
                     if (sdkPluginType.Id == Guid.Empty)
                     {
-                        _trace.WriteLine("Registering Workflow Activity Type {0}", workflowActivitiy.Name);
+                        _trace.WriteLine("Registering Workflow Activity Type {0}", activityName);
                         // Create
                         sdkPluginType.Id = _service.Create(sdkPluginType);
                     }
                     else
                     {
-                        _trace.WriteLine("Updating Workflow Activity Type {0}", workflowActivitiy.Name);
+                        _trace.WriteLine("Updating Workflow Activity Type {0}", activityName);
                         // Update
                         _service.Update(sdkPluginType);
                     }
@@ -274,7 +276,7 @@ namespace SparkleXrm.Tasks
                 PluginType sdkPluginType = null;
                 if (pluginAttributes.Count() > 0)
                 {
-                    var pluginStepAttribute = pluginAttributes.First().CreateFromData() as CrmPluginRegistrationAttribute;
+                    var deprecated = DeprecatedName.IsObsolete(pluginType);
                     // Check if the type is registered
                     sdkPluginType = sdkPluginTypes.Where(t => t.TypeName == pluginType.FullName).FirstOrDefault();
 
@@ -284,10 +286,10 @@ namespace SparkleXrm.Tasks
                     }
 
                     // Update values
-                    sdkPluginType.Name = pluginType.FullName;
+                    sdkPluginType.Name = DeprecatedName.Apply(pluginType.FullName, deprecated);
                     sdkPluginType.PluginAssemblyId = plugin.ToEntityReference();
                     sdkPluginType.TypeName = pluginType.FullName;
-                    sdkPluginType.FriendlyName = pluginType.FullName;
+                    sdkPluginType.FriendlyName = sdkPluginType.Name;
 
                     if (sdkPluginType.Id == Guid.Empty)
                     {
@@ -315,7 +317,7 @@ namespace SparkleXrm.Tasks
                         else
                         {
                             // Plugin Step registration
-                            RegisterStep(sdkPluginType, existingSteps, attribute);
+                            RegisterStep(sdkPluginType, existingSteps, attribute, deprecated);
                         }
                     }
 
@@ -395,7 +397,7 @@ namespace SparkleXrm.Tasks
             return steps;
         }
 
-        private void RegisterStep(PluginType sdkPluginType, List<SdkMessageProcessingStep> existingSteps, CrmPluginRegistrationAttribute pluginStep)
+        private void RegisterStep(PluginType sdkPluginType, List<SdkMessageProcessingStep> existingSteps, CrmPluginRegistrationAttribute pluginStep, bool deprecated)
         {
             SdkMessageProcessingStep step = null;
             Guid stepId = Guid.Empty;
@@ -409,7 +411,8 @@ namespace SparkleXrm.Tasks
             if (step == null)
             {
                 // Get by Name
-                step = existingSteps.Where(s => s.Name == pluginStep.Name && s.SdkMessageId.Name == pluginStep.Message).FirstOrDefault();
+                var baseName = DeprecatedName.Strip(pluginStep.Name);
+                step = existingSteps.Where(s => DeprecatedName.Strip(s.Name) == baseName && s.SdkMessageId.Name == pluginStep.Message).FirstOrDefault();
             }
 
             // Register images
@@ -440,7 +443,7 @@ namespace SparkleXrm.Tasks
             }
 
             // Update attributes
-            step.Name = pluginStep.Name;
+            step.Name = DeprecatedName.Apply(pluginStep.Name, deprecated);
             step.Configuration = pluginStep.UnSecureConfiguration;
             step.Description = pluginStep.Description;
             step.Mode = pluginStep.ExecutionMode == ExecutionModeEnum.Asynchronous ? sdkmessageprocessingstep_mode.Asynchronous : sdkmessageprocessingstep_mode.Synchronous;
